@@ -1,6 +1,9 @@
 import { Entity } from '../entities/Entity';
 import { PlantFactory, PlantType } from '../entities/factories/PlantFactory';
+import { ZombieFactory, ZombieType } from '../entities/factories/ZombieFactory';
 import { Bullet } from '../entities/Bullet';
+import { Zombie } from '../entities/Zombie';
+import { Plant } from '../entities/Plant';
 import { eventBus } from './EventBus';
 
 /**
@@ -200,6 +203,84 @@ export class Game {
     }
 
     /**
+     * 使用工厂创建僵尸并添加到游戏中
+     * 设计目的：通过工厂模式创建僵尸，实现配置化管理
+     * 
+     * 实现原理：
+     *  - 使用 ZombieFactory 创建指定类型的僵尸
+     *  - 自动将创建的僵尸添加到实体数组
+     *  - 提供便捷的僵尸创建接口
+     *  - 支持工厂模式的扩展性
+     * 
+     * @param type 僵尸类型
+     * @param x 僵尸的 x 坐标
+     * @param y 僵尸的 y 坐标
+     * @returns 创建的僵尸实例
+     */
+    createZombie(type: ZombieType, x: number, y: number) {
+        const zombie = ZombieFactory.createZombie(type, x, y, this.canvas.width);
+        this.addEntity(zombie);
+        return zombie;
+    }
+
+    /**
+     * 批量创建僵尸并添加到游戏中
+     * 设计目的：提供批量僵尸创建的便利方法
+     * 
+     * @param type 僵尸类型
+     * @param positions 位置数组
+     * @returns 创建的僵尸实例数组
+     */
+    createZombies(type: ZombieType, positions: Array<{ x: number, y: number }>) {
+        const zombies = ZombieFactory.createZombies(type, positions, this.canvas.width);
+        this.entities.push(...zombies);
+        return zombies;
+    }
+
+    /**
+     * 创建随机僵尸并添加到游戏中
+     * 设计目的：为测试和演示提供随机僵尸创建功能
+     * 
+     * @param x 僵尸的 x 坐标
+     * @param y 僵尸的 y 坐标
+     * @returns 创建的随机僵尸实例
+     */
+    createRandomZombie(x: number, y: number) {
+        const zombie = ZombieFactory.createRandomZombie(x, y, this.canvas.width);
+        this.addEntity(zombie);
+        return zombie;
+    }
+
+    /**
+     * 按难度创建僵尸并添加到游戏中
+     * 设计目的：根据游戏难度自动选择适当的僵尸类型
+     * 
+     * @param difficulty 难度等级 (1-5)
+     * @param x 僵尸的 x 坐标
+     * @param y 僵尸的 y 坐标
+     * @returns 创建的僵尸实例
+     */
+    createZombieByDifficulty(difficulty: number, x: number, y: number) {
+        const zombie = ZombieFactory.createZombieByDifficulty(difficulty, x, y, this.canvas.width);
+        this.addEntity(zombie);
+        return zombie;
+    }
+
+    /**
+     * 创建僵尸潮并添加到游戏中
+     * 设计目的：为特殊关卡提供大量僵尸创建功能
+     * 
+     * @param count 僵尸数量
+     * @param difficulty 难度等级
+     * @returns 创建的僵尸实例数组
+     */
+    createZombieWave(count: number, difficulty: number) {
+        const zombies = ZombieFactory.createZombieWave(count, difficulty, this.canvas.width, this.canvas.height);
+        this.entities.push(...zombies);
+        return zombies;
+    }
+
+    /**
      * 启动游戏循环
      * 设计目的：开始游戏的更新和渲染循环
      * 
@@ -276,11 +357,15 @@ export class Game {
             entity.update();
         }
 
-        // 清理标记为销毁的实体（主要是子弹）
+        // 处理碰撞检测
+        this.handleCollisions();
+
+        // 处理僵尸AI行为
+        this.handleZombieAI();
+
+        // 清理标记为销毁的实体
         this.cleanupDestroyedEntities();
 
-        // TODO: 在这里可以添加全局游戏逻辑
-        // 例如：碰撞检测、AI 决策、游戏状态管理等
         // deltaTime 参数为后续基于时间的逻辑预留
         void deltaTime; // 消除 linting 警告
     }
@@ -291,7 +376,7 @@ export class Game {
      * 
      * 实现原理：
      *  - 检查所有实体，移除标记为销毁的实体
-     *  - 主要用于清理超出边界或碰撞后的子弹
+     *  - 用于清理超出边界的子弹、死亡的僵尸等
      *  - 保持实体列表的精简，提高性能
      */
     private cleanupDestroyedEntities(): void {
@@ -301,6 +386,10 @@ export class Game {
         this.entities = this.entities.filter(entity => {
             // 检查是否是子弹且标记为销毁
             if (entity instanceof Bullet && entity.isDestroyed()) {
+                return false; // 移除
+            }
+            // 检查是否是僵尸且标记为销毁
+            if (entity instanceof Zombie && entity.isDestroyed()) {
                 return false; // 移除
             }
             return true; // 保留
@@ -333,15 +422,151 @@ export class Game {
     }
 
     /**
+     * 处理碰撞检测
+     * 设计目的：检测并处理游戏中的各种碰撞事件
+     * 
+     * 实现原理：
+     *  - 子弹与僵尸的碰撞检测
+     *  - 使用边界框检测算法
+     *  - 碰撞后处理伤害和销毁逻辑
+     */
+    private handleCollisions(): void {
+        // 获取所有子弹和僵尸
+        const bullets = this.entities.filter(entity => entity instanceof Bullet) as Bullet[];
+        const zombies = this.entities.filter(entity => entity instanceof Zombie) as Zombie[];
+
+        // 检测子弹与僵尸的碰撞
+        for (const bullet of bullets) {
+            if (bullet.isDestroyed()) continue;
+
+            const bulletBounds = bullet.getBounds();
+
+            for (const zombie of zombies) {
+                if (zombie.isDestroyed()) continue;
+
+                const zombieBounds = zombie.getBounds();
+
+                // 检查边界框碰撞
+                if (this.checkBoundsCollision(bulletBounds, zombieBounds)) {
+                    // 处理碰撞
+                    this.handleBulletZombieCollision(bullet, zombie);
+                    break; // 子弹只能击中一个僵尸
+                }
+            }
+        }
+    }
+
+    /**
+     * 检查两个边界框是否碰撞
+     * 设计目的：提供通用的矩形碰撞检测算法
+     * 
+     * @param bounds1 第一个边界框
+     * @param bounds2 第二个边界框
+     * @returns 如果碰撞返回 true
+     */
+    private checkBoundsCollision(
+        bounds1: { x: number; y: number; width: number; height: number },
+        bounds2: { x: number; y: number; width: number; height: number }
+    ): boolean {
+        return bounds1.x < bounds2.x + bounds2.width &&
+            bounds1.x + bounds1.width > bounds2.x &&
+            bounds1.y < bounds2.y + bounds2.height &&
+            bounds1.y + bounds1.height > bounds2.y;
+    }
+
+    /**
+     * 处理子弹与僵尸的碰撞
+     * 设计目的：处理子弹击中僵尸时的逻辑
+     * 
+     * 实现原理：
+     *  - 对僵尸造成伤害
+     *  - 销毁子弹
+     *  - 记录碰撞事件用于调试
+     * 
+     * @param bullet 子弹实例
+     * @param zombie 僵尸实例
+     */
+    private handleBulletZombieCollision(bullet: Bullet, zombie: Zombie): void {
+        // 对僵尸造成固定伤害（后续可以基于子弹类型调整）
+        const damage = 25;
+        const zombieDied = zombie.takeDamage(damage);
+
+        // 销毁子弹
+        bullet.destroy();
+
+        // 记录碰撞事件
+        console.log(`子弹击中 ${zombie.zombieName}，造成 ${damage} 点伤害${zombieDied ? '，僵尸死亡' : ''}`);
+    }
+
+    /**
+     * 处理僵尸AI行为
+     * 设计目的：管理僵尸的智能行为逻辑
+     * 
+     * 实现原理：
+     *  - 检测僵尸与植物的距离
+     *  - 当僵尸接近植物时停止移动并攻击
+     *  - 实现简单的AI决策机制
+     */
+    private handleZombieAI(): void {
+        const zombies = this.entities.filter(entity => entity instanceof Zombie) as Zombie[];
+        const plants = this.entities.filter(entity => entity instanceof Plant) as Plant[];
+
+        for (const zombie of zombies) {
+            if (zombie.isDestroyed()) continue;
+
+            let foundNearbyPlant = false;
+            const zombieBounds = zombie.getBounds();
+
+            // 检查是否有植物在僵尸附近
+            for (const plant of plants) {
+                const plantBounds = plant.getBounds();
+
+                // 检查僵尸是否接近植物（在同一行且距离很近）
+                const verticalOverlap = Math.abs(zombieBounds.centerY - (plantBounds.y + plantBounds.height / 2)) < 30;
+                const horizontalDistance = zombieBounds.x - (plantBounds.x + plantBounds.width);
+
+                if (verticalOverlap && horizontalDistance >= -10 && horizontalDistance <= 50) {
+                    // 僵尸接近植物，开始攻击
+                    foundNearbyPlant = true;
+
+                    if (zombie.attack()) {
+                        // 成功发起攻击，对植物造成伤害
+                        // TODO: 实现植物受伤系统
+                        console.log(`${zombie.zombieName} 攻击了 ${plant.plantName}`);
+                    }
+                    break;
+                }
+            }
+
+            // 如果没有找到附近的植物，确保僵尸继续移动
+            if (!foundNearbyPlant) {
+                zombie.stopAttacking();
+            }
+        }
+    }
+
+    /**
      * 获取游戏状态信息
      * 设计目的：为调试和监控提供游戏状态数据
      * 
      * @returns 包含游戏状态信息的对象
      */
     getGameInfo() {
+        // 统计各种实体数量
+        const plants = this.entities.filter(entity => entity instanceof Plant);
+        const zombies = this.entities.filter(entity => entity instanceof Zombie);
+        const bullets = this.entities.filter(entity => entity instanceof Bullet);
+        const aliveZombies = zombies.filter(zombie => (zombie as Zombie).isAlive());
+
         return {
             isRunning: this.isRunning,
             entityCount: this.entities.length,
+            entityDetails: {
+                plants: plants.length,
+                zombies: zombies.length,
+                aliveZombies: aliveZombies.length,
+                bullets: bullets.length
+            },
             canvasSize: {
                 width: this.canvas.width,
                 height: this.canvas.height
