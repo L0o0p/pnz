@@ -10,7 +10,7 @@ const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const game = new Game(canvas);
 
 // 使用工厂创建不同类型的植物
-game.createPlant(PlantType.PEASHOOTER, 100, 100);    // 豌豆射手
+game.createPlant(PlantType.PEASHOOTER, 10, 100);    // 豌豆射手
 // game.createPlant(PlantType.SUNFLOWER, 100, 200);     // 向日葵
 // game.createPlant(PlantType.WALL_NUT, 100, 300);      // 坚果墙
 
