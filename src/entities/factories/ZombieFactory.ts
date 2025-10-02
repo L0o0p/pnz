@@ -80,7 +80,7 @@ export class ZombieFactory {
     private static readonly ZOMBIE_CONFIGS: Map<ZombieType, ZombieConfig> = new Map([
         [ZombieType.BASIC, {
             name: '普通僵尸',
-            maxHealth: 100,
+            maxHealth: 1000000,
             speed: 30,            // 较慢的移动速度
             attackDamage: 50,
             attackCooldown: 1000, // 1秒攻击一次
@@ -91,7 +91,7 @@ export class ZombieFactory {
         }],
         [ZombieType.CONEHEAD, {
             name: '路障僵尸',
-            maxHealth: 200,       // 更高的生命值
+            maxHealth: 2000,       // 更高的生命值
             speed: 25,            // 稍慢的速度
             attackDamage: 50,
             attackCooldown: 1000,
@@ -102,7 +102,7 @@ export class ZombieFactory {
         }],
         [ZombieType.BUCKETHEAD, {
             name: '铁桶僵尸',
-            maxHealth: 350,       // 很高的生命值
+            maxHealth: 1350,       // 很高的生命值
             speed: 20,            // 更慢的速度
             attackDamage: 75,     // 更高的攻击力
             attackCooldown: 1200, // 稍慢的攻击频率
@@ -113,7 +113,7 @@ export class ZombieFactory {
         }],
         [ZombieType.POLE_VAULTING, {
             name: '撑杆僵尸',
-            maxHealth: 80,        // 较低的生命值
+            maxHealth: 8000,        // 较低的生命值
             speed: 60,            // 很快的移动速度
             attackDamage: 40,     // 较低的攻击力
             attackCooldown: 800,  // 快速攻击
@@ -124,7 +124,7 @@ export class ZombieFactory {
         }],
         [ZombieType.NEWSPAPER, {
             name: '读报僵尸',
-            maxHealth: 150,
+            maxHealth: 1500,
             speed: 35,            // 正常速度
             attackDamage: 60,
             attackCooldown: 900,

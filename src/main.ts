@@ -24,7 +24,7 @@ game.createPlants(PlantType.PEASHOOTER, [
 // 创建不同类型的僵尸进行测试
 game.createZombie(ZombieType.BASIC, 700, 100);       // 普通僵尸
 // game.createZombie(ZombieType.CONEHEAD, 750, 200);    // 路障僵尸
-// game.createZombie(ZombieType.BUCKETHEAD, 800, 300);  // 铁桶僵尸
+game.createZombie(ZombieType.BUCKETHEAD, 800, 100);  // 铁桶僵尸
 
 // 延迟创建更多僵尸来测试游戏平衡
 setTimeout(() => {

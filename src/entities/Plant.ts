@@ -56,6 +56,24 @@ export class Plant extends Entity {
     public plantName: string = '植物';
 
     /**
+     * 植物的最大生命值
+     * 设计目的：支持工厂配置的植物耐久度
+     */
+    public maxHealth: number = 100;
+
+    /**
+     * 植物的当前生命值
+     * 设计目的：管理植物的生存状态
+     */
+    public currentHealth: number;
+
+    /**
+     * 植物是否应该被销毁
+     * 设计目的：标记植物的生命周期状态
+     */
+    public shouldDestroy: boolean = false;
+
+    /**
      * 构造函数，初始化植物位置
      * @param x 植物的 x 坐标
      * @param y 植物的 y 坐标
@@ -63,6 +81,7 @@ export class Plant extends Entity {
     constructor(x: number, y: number) {
         super(x, y);
         this.lastShootTime = Date.now();
+        this.currentHealth = this.maxHealth;
     }
 
     /**
@@ -78,6 +97,12 @@ export class Plant extends Entity {
     update(): void {
         // 植物在游戏中通常是静止的，主要逻辑是射击冷却
         const currentTime = Date.now();
+
+        // 检查是否已死亡
+        if (this.currentHealth <= 0) {
+            this.shouldDestroy = true;
+            return;
+        }
 
         // 检查射击冷却是否结束
         if (currentTime - this.lastShootTime >= this.shootCooldown) {
@@ -129,6 +154,9 @@ export class Plant extends Entity {
             4
         );
 
+        // 绘制生命值条
+        this.drawHealthBar(ctx);
+
         // 恢复画布状态
         ctx.restore();
     }
@@ -157,6 +185,99 @@ export class Plant extends Entity {
     canShoot(): boolean {
         const currentTime = Date.now();
         return currentTime - this.lastShootTime >= this.shootCooldown;
+    }
+
+    /**
+     * 植物受到伤害
+     * 设计目的：处理植物受到僵尸攻击时的逻辑
+     * 
+     * 实现原理：
+     *  - 减少植物的生命值
+     *  - 检查是否死亡，死亡时标记为待销毁
+     *  - 为后续的受伤效果预留接口
+     * 
+     * @param damage 受到的伤害值
+     * @returns 如果植物死亡返回 true
+     */
+    takeDamage(damage: number): boolean {
+        this.currentHealth -= damage;
+
+        // 确保生命值不会低于0
+        if (this.currentHealth < 0) {
+            this.currentHealth = 0;
+        }
+
+        // 检查是否死亡
+        if (this.currentHealth <= 0) {
+            this.shouldDestroy = true;
+            console.log(`${this.plantName} 已死亡`);
+            return true;
+        }
+
+        console.log(`${this.plantName} 受到 ${damage} 点伤害，剩余生命值: ${this.currentHealth}/${this.maxHealth}`);
+        return false;
+    }
+
+    /**
+     * 检查植物是否存活
+     * 设计目的：为外部系统提供植物状态查询接口
+     * 
+     * @returns 如果植物存活返回 true
+     */
+    isAlive(): boolean {
+        return this.currentHealth > 0 && !this.shouldDestroy;
+    }
+
+    /**
+     * 检查植物是否应该被销毁
+     * 设计目的：为外部系统提供植物生命周期查询接口
+     * 
+     * @returns 如果植物应该被销毁返回 true
+     */
+    isDestroyed(): boolean {
+        return this.shouldDestroy;
+    }
+
+    /**
+     * 手动标记植物为待销毁
+     * 设计目的：提供外部系统主动销毁植物的能力
+     */
+    destroy(): void {
+        this.shouldDestroy = true;
+    }
+
+    /**
+     * 绘制生命值条
+     * 设计目的：可视化显示植物的当前生命状态
+     * 
+     * 实现原理：
+     *  - 在植物上方绘制生命值条
+     *  - 绿色表示剩余生命值，红色表示失去的生命值
+     *  - 生命值条长度与植物宽度一致
+     * 
+     * @param ctx Canvas 2D 渲染上下文
+     */
+    private drawHealthBar(ctx: CanvasRenderingContext2D): void {
+        const barWidth = this.width;
+        const barHeight = 4;
+        const barX = this.x;
+        const barY = this.y - 8;
+
+        // 计算生命值比例
+        const healthRatio = this.currentHealth / this.maxHealth;
+
+        // 绘制背景（红色，表示失去的生命值）
+        ctx.fillStyle = '#FF0000';
+        ctx.fillRect(barX, barY, barWidth, barHeight);
+
+        // 绘制当前生命值（绿色）
+        ctx.fillStyle = '#00FF00';
+        ctx.fillRect(barX, barY, barWidth * healthRatio, barHeight);
+
+        // 绘制边框
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(barX, barY, barWidth, barHeight);
     }
 
     /**

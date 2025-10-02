@@ -36,6 +36,8 @@ export interface PlantConfig {
     name: string;
     /** 射击冷却时间（毫秒） */
     shootCooldown: number;
+    /** 植物最大生命值 */
+    maxHealth: number;
     /** 植物宽度（像素） */
     width: number;
     /** 植物高度（像素） */
@@ -74,6 +76,7 @@ export class PlantFactory {
         [PlantType.PEASHOOTER, {
             name: '豌豆射手',
             shootCooldown: 1000,  // 1秒射击一次
+            maxHealth: 100,       // 中等生命值
             width: 40,
             height: 40,
             color: '#4CAF50',     // 绿色
@@ -82,6 +85,7 @@ export class PlantFactory {
         [PlantType.SUNFLOWER, {
             name: '向日葵',
             shootCooldown: 0,     // 不射击
+            maxHealth: 80,        // 较低生命值
             width: 40,
             height: 40,
             color: '#FFC107',     // 黄色
@@ -90,6 +94,7 @@ export class PlantFactory {
         [PlantType.WALL_NUT, {
             name: '坚果墙',
             shootCooldown: 0,     // 不射击
+            maxHealth: 300,       // 很高生命值，作为防御单位
             width: 40,
             height: 40,
             color: '#8D6E63',     // 棕色
@@ -98,6 +103,7 @@ export class PlantFactory {
         [PlantType.CHERRY_BOMB, {
             name: '樱桃炸弹',
             shootCooldown: 0,     // 不射击
+            maxHealth: 50,        // 较低生命值，爆炸性单位
             width: 40,
             height: 40,
             color: '#E91E63',     // 粉红色
@@ -151,6 +157,8 @@ export class PlantFactory {
     private static applyConfig(plant: Plant, config: PlantConfig): void {
         // 直接设置植物的公共属性
         plant.shootCooldown = config.shootCooldown;
+        plant.maxHealth = config.maxHealth;
+        plant.currentHealth = config.maxHealth; // 初始化为满血
         plant.width = config.width;
         plant.height = config.height;
         plant.plantColor = config.color;

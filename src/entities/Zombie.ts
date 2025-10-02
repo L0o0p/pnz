@@ -1,4 +1,5 @@
 import { Entity } from './Entity';
+import { eventBus } from '../core/EventBus';
 
 /**
  * Zombie 僵尸实体类
@@ -94,7 +95,7 @@ export class Zombie extends Entity {
      * 僵尸是否正在攻击状态
      * 设计目的：控制僵尸的行为状态
      */
-    private isAttacking: boolean = false;
+    private _isAttacking: boolean = false;
 
     /**
      * 构造函数，初始化僵尸位置和基本属性
@@ -127,7 +128,7 @@ export class Zombie extends Entity {
         }
 
         // 如果不在攻击状态，则继续移动
-        if (!this.isAttacking) {
+        if (!this._isAttacking) {
             // 基于固定时间步长更新位置（假设60FPS）
             const deltaTime = 1 / 60;
             this.x -= this.speed * deltaTime; // 向左移动
@@ -143,8 +144,8 @@ export class Zombie extends Entity {
             this.shouldDestroy = true;
         }
 
-        // 重置攻击状态（在每帧检查是否有植物可攻击）
-        this.isAttacking = false;
+        // 注意：不要在这里重置攻击状态！
+        // 攻击状态应该由外部AI逻辑控制，而不是每帧自动重置
     }
 
     /**
@@ -185,7 +186,7 @@ export class Zombie extends Entity {
         this.drawHealthBar(ctx);
 
         // 如果在攻击状态，绘制攻击指示器
-        if (this.isAttacking) {
+        if (this._isAttacking) {
             this.drawAttackIndicator(ctx);
         }
 
@@ -277,11 +278,13 @@ export class Zombie extends Entity {
      * 实现原理：
      *  - 检查攻击冷却时间
      *  - 设置攻击状态，停止移动
-     *  - 为后续的植物伤害处理预留接口
+     *  - 通过事件总线广播攻击事件，实现解耦通信
+     *  - 让植物监听攻击事件并处理伤害
      * 
+     * @param targetPlant 攻击目标植物
      * @returns 如果成功发起攻击返回 true
      */
-    attack(): boolean {
+    attack(targetPlant?: any): boolean {
         const currentTime = Date.now();
 
         // 检查攻击冷却
@@ -291,7 +294,55 @@ export class Zombie extends Entity {
 
         // 执行攻击
         this.lastAttackTime = currentTime;
-        this.isAttacking = true;
+        this._isAttacking = true;
+
+        // 通过事件总线广播攻击事件
+        // 传递僵尸信息和目标植物信息
+        eventBus.emit('zombieAttack', {
+            zombie: this,
+            targetPlant: targetPlant,
+            damage: this.attackDamage,
+            attackTime: currentTime
+        });
+
+        console.log(`${this.zombieName} 发起攻击，造成 ${this.attackDamage} 点伤害`);
+        return true;
+    }
+
+    /**
+     * 开始攻击植物（持续攻击）
+     * 设计目的：让僵尸能够持续攻击植物，直到植物死亡
+     * 
+     * 实现原理：
+     *  - 设置攻击状态，停止移动
+     *  - 如果攻击冷却结束，执行攻击
+     *  - 如果还在冷却中，保持攻击状态但不执行攻击
+     * 
+     * @param targetPlant 攻击目标植物
+     * @returns 如果僵尸开始或保持攻击状态返回 true
+     */
+    startAttacking(targetPlant?: any): boolean {
+        // 设置攻击状态
+        this._isAttacking = true;
+
+        const currentTime = Date.now();
+
+        // 检查攻击冷却
+        if (currentTime - this.lastAttackTime < this.attackCooldown) {
+            // 还在冷却中，保持攻击状态但不执行攻击
+            return true;
+        }
+
+        // 执行攻击
+        this.lastAttackTime = currentTime;
+
+        // 通过事件总线广播攻击事件
+        eventBus.emit('zombieAttack', {
+            zombie: this,
+            targetPlant: targetPlant,
+            damage: this.attackDamage,
+            attackTime: currentTime
+        });
 
         console.log(`${this.zombieName} 发起攻击，造成 ${this.attackDamage} 点伤害`);
         return true;
@@ -302,7 +353,17 @@ export class Zombie extends Entity {
      * 设计目的：让僵尸可以在攻击后继续移动
      */
     stopAttacking(): void {
-        this.isAttacking = false;
+        this._isAttacking = false;
+    }
+
+    /**
+     * 检查僵尸是否正在攻击
+     * 设计目的：为外部系统提供攻击状态查询接口
+     * 
+     * @returns 如果僵尸正在攻击返回 true
+     */
+    get isAttacking(): boolean {
+        return this._isAttacking;
     }
 
     /**
@@ -361,7 +422,7 @@ export class Zombie extends Entity {
             name: this.zombieName,
             health: `${this.currentHealth}/${this.maxHealth}`,
             position: { x: this.x, y: this.y },
-            isAttacking: this.isAttacking,
+            isAttacking: this._isAttacking,
             isAlive: this.isAlive()
         };
     }

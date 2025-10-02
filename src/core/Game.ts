@@ -73,13 +73,19 @@ export class Game {
      * 
      * 实现原理：
      *  - 监听植物的射击事件
-     *  - 创建对应的子弹实体
+     *  - 监听僵尸的攻击事件
+     *  - 创建对应的子弹实体和处理植物受伤
      *  - 将子弹添加到游戏实体系统中
      */
     private setupEventListeners(): void {
         // 监听植物射击事件
         eventBus.on('shoot', (shootData: { x: number; y: number; plantId?: any }) => {
             this.handlePlantShoot(shootData);
+        });
+
+        // 监听僵尸攻击事件
+        eventBus.on('zombieAttack', (attackData: { zombie: any; targetPlant: any; damage: number; attackTime: number }) => {
+            this.handleZombieAttack(attackData);
         });
     }
 
@@ -103,6 +109,39 @@ export class Game {
 
         // 可选：添加日志用于调试
         console.log(`子弹创建: 位置(${shootData.x}, ${shootData.y})`);
+    }
+
+    /**
+     * 处理僵尸攻击事件
+     * 设计目的：响应僵尸的攻击事件，对植物造成伤害
+     * 
+     * 实现原理：
+     *  - 检查目标植物是否存在且存活
+     *  - 对植物造成伤害
+     *  - 处理植物死亡逻辑
+     *  - 通过事件总线实现解耦通信
+     * 
+     * @param attackData 攻击事件数据，包含僵尸、目标植物和伤害信息
+     */
+    private handleZombieAttack(attackData: { zombie: any; targetPlant: any; damage: number; attackTime: number }): void {
+        const { zombie, targetPlant, damage } = attackData;
+
+        // 检查目标植物是否存在且存活
+        if (!targetPlant || !targetPlant.isAlive()) {
+            console.log(`${zombie.zombieName} 攻击失败：目标植物不存在或已死亡`);
+            return;
+        }
+
+        // 对植物造成伤害
+        const plantDied = targetPlant.takeDamage(damage);
+
+        // 记录攻击事件
+        console.log(`${zombie.zombieName} 对 ${targetPlant.plantName} 造成 ${damage} 点伤害${plantDied ? '，植物死亡' : ''}`);
+
+        // 如果植物死亡，僵尸可以继续移动
+        if (plantDied) {
+            zombie.stopAttacking();
+        }
     }
 
     /**
@@ -392,6 +431,10 @@ export class Game {
             if (entity instanceof Zombie && entity.isDestroyed()) {
                 return false; // 移除
             }
+            // 检查是否是植物且标记为销毁
+            if (entity instanceof Plant && entity.isDestroyed()) {
+                return false; // 移除
+            }
             return true; // 保留
         });
 
@@ -454,7 +497,11 @@ export class Game {
                 }
             }
         }
+
+        // 注意：僵尸攻击植物的逻辑已经通过事件总线在 handleZombieAI 中处理
+        // 这里不需要重复的碰撞检测，避免双倍伤害
     }
+
 
     /**
      * 检查两个边界框是否碰撞
@@ -519,21 +566,20 @@ export class Game {
 
             // 检查是否有植物在僵尸附近
             for (const plant of plants) {
+                if (plant.isDestroyed()) continue; // 跳过已死亡的植物
+
                 const plantBounds = plant.getBounds();
 
                 // 检查僵尸是否接近植物（在同一行且距离很近）
                 const verticalOverlap = Math.abs(zombieBounds.centerY - (plantBounds.y + plantBounds.height / 2)) < 30;
                 const horizontalDistance = zombieBounds.x - (plantBounds.x + plantBounds.width);
 
-                if (verticalOverlap && horizontalDistance >= -10 && horizontalDistance <= 50) {
+                if (verticalOverlap && horizontalDistance >= -10 && horizontalDistance <= 10) {
                     // 僵尸接近植物，开始攻击
                     foundNearbyPlant = true;
 
-                    if (zombie.attack()) {
-                        // 成功发起攻击，对植物造成伤害
-                        // TODO: 实现植物受伤系统
-                        console.log(`${zombie.zombieName} 攻击了 ${plant.plantName}`);
-                    }
+                    // 使用持续攻击方法，确保僵尸保持攻击状态
+                    zombie.startAttacking(plant);
                     break;
                 }
             }
