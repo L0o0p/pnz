@@ -43,6 +43,18 @@ export class Game {
     private isRunning: boolean = false;
 
     /**
+     * 游戏状态
+     * 设计目的：管理游戏的胜负状态
+     */
+    private gameState: 'playing' | 'gameOver' | 'victory' = 'playing';
+
+    /**
+     * 游戏结束原因
+     * 设计目的：记录游戏结束的具体原因
+     */
+    private gameOverReason: string = '';
+
+    /**
      * 上一帧的时间戳，用于计算帧间隔
      */
     private lastFrameTime: number = 0;
@@ -190,6 +202,17 @@ export class Game {
      */
     clearEntities(): void {
         this.entities = [];
+    }
+
+    /**
+     * 重置游戏状态
+     * 设计目的：重新开始游戏
+     */
+    resetGame(): void {
+        this.gameState = 'playing';
+        this.gameOverReason = '';
+        this.clearEntities();
+        this.isRunning = false;
     }
 
     /**
@@ -402,6 +425,9 @@ export class Game {
         // 处理僵尸AI行为
         this.handleZombieAI();
 
+        // 检查游戏胜负条件
+        this.checkGameConditions();
+
         // 清理标记为销毁的实体
         this.cleanupDestroyedEntities();
 
@@ -546,6 +572,59 @@ export class Game {
     }
 
     /**
+     * 检查游戏胜负条件
+     * 设计目的：判断游戏是否结束以及结束原因
+     * 
+     * 实现原理：
+     *  - 检查是否有僵尸超过屏幕左边界
+     *  - 检查是否所有僵尸都被消灭
+     *  - 设置游戏状态和结束原因
+     */
+    private checkGameConditions(): void {
+        // 如果游戏已经结束，不再检查
+        if (this.gameState !== 'playing') {
+            return;
+        }
+
+        const zombies = this.entities.filter(entity => entity instanceof Zombie) as Zombie[];
+        const plants = this.entities.filter(entity => entity instanceof Plant) as Plant[];
+
+        // 检查是否有僵尸超过屏幕左边界（游戏失败）
+        for (const zombie of zombies) {
+            if (zombie.isDestroyed()) continue;
+
+            // 检查僵尸是否超过屏幕左边界
+            if (zombie.x + zombie.width < 0) {
+                this.gameState = 'gameOver';
+                this.gameOverReason = '僵尸突破了防线！';
+                console.log('游戏结束：僵尸突破了防线！');
+                this.stop();
+                return;
+            }
+        }
+
+        // 检查是否所有僵尸都被消灭（游戏胜利）
+        const aliveZombies = zombies.filter(zombie => zombie.isAlive());
+        if (aliveZombies.length === 0 && zombies.length > 0) {
+            this.gameState = 'victory';
+            this.gameOverReason = '成功消灭所有僵尸！';
+            console.log('游戏胜利：成功消灭所有僵尸！');
+            this.stop();
+            return;
+        }
+
+        // 检查是否所有植物都被消灭（游戏失败）
+        const alivePlants = plants.filter(plant => plant.isAlive());
+        if (alivePlants.length === 0 && plants.length > 0) {
+            this.gameState = 'gameOver';
+            this.gameOverReason = '所有植物都被消灭了！';
+            console.log('游戏结束：所有植物都被消灭了！');
+            this.stop();
+            return;
+        }
+    }
+
+    /**
      * 处理僵尸AI行为
      * 设计目的：管理僵尸的智能行为逻辑
      * 
@@ -603,12 +682,16 @@ export class Game {
         const zombies = this.entities.filter(entity => entity instanceof Zombie);
         const bullets = this.entities.filter(entity => entity instanceof Bullet);
         const aliveZombies = zombies.filter(zombie => (zombie as Zombie).isAlive());
+        const alivePlants = plants.filter(plant => (plant as Plant).isAlive());
 
         return {
             isRunning: this.isRunning,
+            gameState: this.gameState,
+            gameOverReason: this.gameOverReason,
             entityCount: this.entities.length,
             entityDetails: {
                 plants: plants.length,
+                alivePlants: alivePlants.length,
                 zombies: zombies.length,
                 aliveZombies: aliveZombies.length,
                 bullets: bullets.length

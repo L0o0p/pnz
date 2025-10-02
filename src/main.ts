@@ -36,7 +36,14 @@ setTimeout(() => {
 
 // 定期输出游戏状态用于调试
 setInterval(() => {
-  console.log('当前游戏状态:', game.getGameInfo());
+  const gameInfo = game.getGameInfo();
+  console.log('当前游戏状态:', gameInfo);
+
+  // 检查游戏是否结束
+  if (gameInfo.gameState !== 'playing') {
+    console.log(`游戏结束: ${gameInfo.gameOverReason}`);
+    console.log('游戏状态:', gameInfo.gameState);
+  }
 }, 5000);
 
 // 启动游戏循环
