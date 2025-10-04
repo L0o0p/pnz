@@ -55,9 +55,21 @@ export class Game {
     private gameOverReason: string = '';
 
     /**
+     * 游戏开始时间
+     * 设计目的：记录游戏开始的时间，用于防止游戏立即结束
+     */
+    private gameStartTime: number = 0;
+
+    /**
      * 上一帧的时间戳，用于计算帧间隔
      */
     private lastFrameTime: number = 0;
+
+    /**
+     * 游戏速度倍数
+     * 设计目的：控制游戏运行速度，支持倍速功能
+     */
+    private gameSpeed: number = 1;
 
     /**
      * 构造函数，初始化游戏实例
@@ -72,6 +84,10 @@ export class Game {
         if (!this.ctx) {
             throw new Error('无法获取 Canvas 2D 渲染上下文');
         }
+
+        // 设置画布大小
+        this.canvas.width = 800;
+        this.canvas.height = 600;
 
         this.lastFrameTime = performance.now();
 
@@ -211,6 +227,7 @@ export class Game {
     resetGame(): void {
         this.gameState = 'playing';
         this.gameOverReason = '';
+        this.gameStartTime = 0;
         this.clearEntities();
         this.isRunning = false;
     }
@@ -358,6 +375,7 @@ export class Game {
         }
 
         this.isRunning = true;
+        this.gameStartTime = performance.now();
         this.lastFrameTime = performance.now();
         this.gameLoop();
     }
@@ -368,6 +386,17 @@ export class Game {
      */
     stop(): void {
         this.isRunning = false;
+    }
+
+    /**
+     * 设置游戏速度
+     * 设计目的：控制游戏运行速度，支持倍速功能
+     * 
+     * @param speed 速度倍数，1为正常速度，2为2倍速，以此类推
+     */
+    setSpeed(speed: number): void {
+        this.gameSpeed = Math.max(0.1, speed); // 最小速度0.1倍
+        console.log(`游戏速度设置为: x${this.gameSpeed}`);
     }
 
     /**
@@ -387,7 +416,7 @@ export class Game {
 
         // 计算帧间隔时间（毫秒）
         const currentTime = performance.now();
-        const deltaTime = currentTime - this.lastFrameTime;
+        const deltaTime = (currentTime - this.lastFrameTime) * this.gameSpeed;
         this.lastFrameTime = currentTime;
 
         // 清空画布，准备渲染新帧
@@ -586,6 +615,12 @@ export class Game {
             return;
         }
 
+        // 确保游戏至少运行2秒才进行胜负判定
+        const currentTime = performance.now();
+        if (currentTime - this.gameStartTime < 2000) {
+            return;
+        }
+
         const zombies = this.entities.filter(entity => entity instanceof Zombie) as Zombie[];
         const plants = this.entities.filter(entity => entity instanceof Plant) as Plant[];
 
@@ -593,13 +628,19 @@ export class Game {
         for (const zombie of zombies) {
             if (zombie.isDestroyed()) continue;
 
-            // 检查僵尸是否超过屏幕左边界
-            if (zombie.x + zombie.width < 0) {
+            // 检查僵尸是否到达或超过屏幕左边界
+            if (zombie.x <= 0) {
                 this.gameState = 'gameOver';
                 this.gameOverReason = '僵尸突破了防线！';
                 console.log('游戏结束：僵尸突破了防线！');
+                console.log(`僵尸位置: x=${zombie.x}, 屏幕宽度: ${this.canvas.width}`);
                 this.stop();
                 return;
+            }
+
+            // 调试信息：显示僵尸位置
+            if (zombie.x < 100) {
+                console.log(`僵尸接近防线: x=${zombie.x}, 僵尸名称: ${zombie.zombieName}`);
             }
         }
 

@@ -19,7 +19,7 @@ export class Zombie extends Entity {
      * 僵尸的水平移动速度（像素/秒）
      * 设计目的：控制僵尸的移动速度，影响游戏难度
      */
-    public speed: number = 30;
+    public speed: number = 10;
 
     /**
      * 僵尸的最大生命值
@@ -133,8 +133,8 @@ export class Zombie extends Entity {
             const deltaTime = 1 / 60;
             this.x -= this.speed * deltaTime; // 向左移动
 
-            // 边界检测：超出画布左边界时标记为待销毁
-            if (this.x + this.width < 0) {
+            // 边界检测：到达画布左边界时标记为待销毁
+            if (this.x <= 0) {
                 this.shouldDestroy = true;
             }
         }
