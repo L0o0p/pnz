@@ -85,14 +85,58 @@ export class Game {
             throw new Error('无法获取 Canvas 2D 渲染上下文');
         }
 
-        // 设置画布大小
-        this.canvas.width = 800;
-        this.canvas.height = 600;
+        // 设置画布大小为全屏
+        this.resizeCanvas();
 
         this.lastFrameTime = performance.now();
 
         // 设置事件监听器
         this.setupEventListeners();
+
+        // 设置窗口大小变化监听
+        this.setupResizeListener();
+    }
+
+    /**
+     * 调整画布大小以适应屏幕
+     * 设计目的：让画布占满整个浏览器窗口
+     * 
+     * 实现原理：
+     *  - 获取窗口的实际像素尺寸
+     *  - 设置画布的显示尺寸为100vw/100vh
+     *  - 设置画布的内部分辨率与显示尺寸匹配
+     *  - 确保高DPI屏幕的正确显示
+     */
+    private resizeCanvas(): void {
+        // 获取窗口尺寸
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        // 设置画布的显示尺寸
+        this.canvas.style.width = width + 'px';
+        this.canvas.style.height = height + 'px';
+
+        // 设置画布的内部分辨率
+        this.canvas.width = width;
+        this.canvas.height = height;
+
+        console.log(`画布大小调整为: ${width}x${height}`);
+    }
+
+    /**
+     * 设置窗口大小变化监听器
+     * 设计目的：当窗口大小改变时自动调整画布大小
+     * 
+     * 实现原理：
+     *  - 监听window的resize事件
+     *  - 当窗口大小改变时重新调整画布
+     *  - 确保游戏在不同屏幕尺寸下都能正常显示
+     */
+    private setupResizeListener(): void {
+        window.addEventListener('resize', () => {
+            this.resizeCanvas();
+            console.log('窗口大小变化，画布已重新调整');
+        });
     }
 
     /**
@@ -445,7 +489,7 @@ export class Game {
     private update(deltaTime: number): void {
         // 遍历所有实体，调用更新方法
         for (const entity of this.entities) {
-            entity.update();
+            entity.update(deltaTime);
         }
 
         // 处理碰撞检测

@@ -53,18 +53,37 @@ function toggleGameSpeed() {
 
 // 初始化游戏场景
 function initializeGame() {
+  // 获取当前画布尺寸，用于动态计算实体位置
+  const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
+  const canvasWidth = canvas.width;
+  const canvasHeight = canvas.height;
+
+  // 计算植物防线位置（距离左边缘一定距离）
+  const plantX = Math.max(50, canvasWidth * 0.05); // 至少50像素，或屏幕宽度的5%
+
+  // 计算植物行位置（均匀分布在屏幕高度上）
+  const plantRow1 = canvasHeight * 0.25; // 25%高度
+  const plantRow2 = canvasHeight * 0.45; // 45%高度  
+  const plantRow3 = canvasHeight * 0.65; // 65%高度
+  const plantRow4 = canvasHeight * 0.85; // 85%高度
+
   // 创建植物防线
-  game.createPlant(PlantType.PEASHOOTER, 50, 150);    // 豌豆射手
-  game.createPlant(PlantType.PEASHOOTER, 50, 250);    // 豌豆射手
-  game.createPlant(PlantType.PEASHOOTER, 50, 350);    // 豌豆射手
-  game.createPlant(PlantType.WALL_NUT, 50, 450);      // 坚果墙
+  game.createPlant(PlantType.PEASHOOTER, plantX, plantRow1);    // 豌豆射手
+  game.createPlant(PlantType.PEASHOOTER, plantX, plantRow2);    // 豌豆射手
+  game.createPlant(PlantType.PEASHOOTER, plantX, plantRow3);    // 豌豆射手
+  game.createPlant(PlantType.WALL_NUT, plantX, plantRow4);      // 坚果墙
+
+  // 计算僵尸位置（从右边缘开始）
+  const zombieX = Math.min(canvasWidth - 50, canvasWidth * 0.9); // 距离右边缘至少50像素，或屏幕宽度的90%
 
   // 创建僵尸
-  game.createZombie(ZombieType.BASIC, 700, 150);       // 普通僵尸
-  game.createZombie(ZombieType.BASIC, 750, 250);       // 普通僵尸
-  game.createZombie(ZombieType.CONEHEAD, 800, 350);   // 路障僵尸
+  game.createZombie(ZombieType.BASIC, zombieX, plantRow1);       // 普通僵尸
+  game.createZombie(ZombieType.BASIC, zombieX, plantRow2);       // 普通僵尸
+  game.createZombie(ZombieType.CONEHEAD, zombieX, plantRow3);   // 路障僵尸
 
   console.log('游戏场景初始化完成');
+  console.log(`画布尺寸: ${canvasWidth}x${canvasHeight}`);
+  console.log(`植物位置: x=${plantX}, 僵尸位置: x=${zombieX}`);
   console.log('创建的实体数量:', game.getGameInfo().entityCount);
   console.log('僵尸数量:', game.getGameInfo().entityDetails.zombies);
 }

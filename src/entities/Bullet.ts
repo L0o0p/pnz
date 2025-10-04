@@ -63,14 +63,16 @@ export class Bullet extends Entity {
      * 设计目的：处理子弹的移动逻辑和边界检测
      * 
      * 实现原理：
-     *  - 根据速度更新水平位置
+     *  - 根据速度更新水平位置，使用传入的deltaTime支持倍速
      *  - 检查是否超出画布边界
      *  - 超出边界时标记为待销毁
+     * 
+     * @param deltaTime 帧间隔时间（毫秒），已考虑游戏速度倍数
      */
-    update(): void {
-        // 基于固定时间步长更新位置（假设60FPS）
-        const deltaTime = 1 / 60;
-        this.x += this.speed * deltaTime;
+    update(deltaTime: number): void {
+        // 将deltaTime从毫秒转换为秒，用于速度计算
+        const deltaTimeSeconds = deltaTime / 1000;
+        this.x += this.speed * deltaTimeSeconds;
 
         // 边界检测：超出画布右边界时标记为待销毁
         if (this.x - this.radius > this.canvasWidth) {

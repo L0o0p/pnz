@@ -120,7 +120,7 @@ export class Zombie extends Entity {
      *  - 处理攻击冷却时间
      *  - 检查生命值状态
      */
-    update(): void {
+    update(deltaTime: number): void {
         // 检查是否已死亡
         if (this.currentHealth <= 0) {
             this.shouldDestroy = true;
@@ -129,9 +129,9 @@ export class Zombie extends Entity {
 
         // 如果不在攻击状态，则继续移动
         if (!this._isAttacking) {
-            // 基于固定时间步长更新位置（假设60FPS）
-            const deltaTime = 1 / 60;
-            this.x -= this.speed * deltaTime; // 向左移动
+            // 将deltaTime从毫秒转换为秒，用于速度计算
+            const deltaTimeSeconds = deltaTime / 1000;
+            this.x -= this.speed * deltaTimeSeconds; // 向左移动
 
             // 边界检测：到达画布左边界时标记为待销毁
             if (this.x <= 0) {

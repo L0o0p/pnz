@@ -94,7 +94,7 @@ export class Plant extends Entity {
      *  - 保持植物作为静态防御单位的特性
      *  - 植物只负责判断射击时机，不处理子弹创建细节
      */
-    update(): void {
+    update(deltaTime: number): void {
         // 植物在游戏中通常是静止的，主要逻辑是射击冷却
         const currentTime = Date.now();
 
@@ -117,6 +117,10 @@ export class Plant extends Entity {
                 plantId: this // 可选：传递植物实例引用，便于后续扩展
             });
         }
+
+        // 注意：植物不需要使用deltaTime，因为射击冷却基于绝对时间
+        // 这样可以确保倍速时植物射击频率也相应提高
+        void deltaTime; // 消除 linting 警告
     }
 
     /**

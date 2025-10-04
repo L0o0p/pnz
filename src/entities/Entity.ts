@@ -22,8 +22,11 @@ export abstract class Entity {
 
     /**
      * 更新实体状态，子类必须实现
+     * 设计目的：支持基于时间的游戏逻辑，实现倍速功能
+     * 
+     * @param deltaTime 帧间隔时间（毫秒），已考虑游戏速度倍数
      */
-    abstract update(): void;
+    abstract update(deltaTime: number): void;
 
     /**
      * 绘制实体，子类必须实现
