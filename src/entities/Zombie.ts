@@ -133,10 +133,9 @@ export class Zombie extends Entity {
             const deltaTimeSeconds = deltaTime / 1000;
             this.x -= this.speed * deltaTimeSeconds; // 向左移动
 
-            // 边界检测：到达画布左边界时标记为待销毁
-            if (this.x <= 0) {
-                this.shouldDestroy = true;
-            }
+            // 注意：僵尸越界时不自动标记为销毁
+            // 越界检查由Game类的checkGameConditions方法处理
+            // 这样可以确保游戏失败逻辑在Game类中统一管理
         }
 
         // 检查是否超出画布右边界（用于防止僵尸无限生成在画面外）

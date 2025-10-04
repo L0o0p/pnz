@@ -674,6 +674,9 @@ export class Game {
 
             // 检查僵尸是否到达或超过屏幕左边界
             if (zombie.x <= 0) {
+                // 标记越界的僵尸为销毁，避免内存泄漏
+                zombie.destroy();
+
                 this.gameState = 'gameOver';
                 this.gameOverReason = '僵尸突破了防线！';
                 console.log('游戏结束：僵尸突破了防线！');
